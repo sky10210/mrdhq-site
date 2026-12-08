@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<title>Eggs in One Basket | Mr. D Personal Finance</title>
+<style>
+:root{color-scheme:light;--navy:#14263d;--cream:#f6f0e4;--teal:#12665c;--muted:#536275;--line:#e3dac9}
+*{box-sizing:border-box}body{margin:0;background:var(--cream);color:var(--navy);font:16px/1.55 Poppins,system-ui,sans-serif}main{max-width:1000px;margin:auto;padding:24px clamp(16px,5vw,48px) 48px}header{border-radius:24px;background:var(--navy);color:white;padding:clamp(22px,5vw,46px);margin-bottom:18px}header p{margin:0;color:#e4e9ec}h1{font-size:clamp(2rem,6vw,4rem);letter-spacing:-.05em;line-height:1.05;margin:.2em 0}h2,h3{line-height:1.2}nav{display:flex;flex-wrap:wrap;gap:.35rem 1rem;margin:1rem 0;color:var(--muted);font-size:.9rem}nav strong{color:var(--teal);text-decoration:underline;text-underline-offset:5px}.panel,.card{border:1px solid var(--line);background:#fffdf8;border-radius:18px;padding:clamp(14px,3vw,25px)}.panel>h2{margin-top:0}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,225px),1fr));gap:12px}.card h3{margin:0}.card p{margin:.3rem 0 .7rem}.actions,.controls{display:flex;gap:.65rem;align-items:center;flex-wrap:wrap;margin-top:1rem}button{font:inherit;font-weight:700;border:1px solid var(--teal);border-radius:10px;background:var(--teal);color:white;padding:.5rem .85rem;cursor:pointer;min-height:44px}button.alt{background:white;color:var(--teal)}button:disabled{opacity:.45;cursor:default}button:focus-visible,summary:focus-visible{outline:3px solid #bc7200;outline-offset:3px}.total{font-size:clamp(1.8rem,5vw,3rem);font-weight:800;margin:.25rem 0}.negative{color:#a63231}.positive{color:#12665c}.muted,footer{color:var(--muted)}footer{margin-top:1.5rem;font-size:.85rem}a{color:var(--teal)}.chart{width:100%;height:auto;display:block;margin:1rem 0;background:#f9f5eb;border-radius:12px}.bar{height:.65rem;background:#e1eee8;border-radius:10px;overflow:hidden;position:relative}.bar span{display:block;height:100%;background:var(--teal)}.bar i{position:absolute;top:0;bottom:0;border-left:2px solid var(--navy)}.row{margin:.7rem 0}.row b{float:right}.dotplot{position:relative;height:52px;background:#f3eee3;border-radius:8px}.dotplot i{position:absolute;width:6px;height:6px;border-radius:100%;background:#12665caa;transform:translateX(-50%)}.dotplot b{position:absolute;height:100%;border-left:2px dashed #182a40;float:none}.note{background:#ecf4ee;border-left:4px solid var(--teal);padding:.75rem 1rem;margin-top:1rem}.compact{margin:.35rem 0}summary{cursor:pointer;font-weight:700}
+.egg-slots{display:flex;flex-wrap:wrap;gap:4px;min-height:32px;margin-top:10px}.egg-slots span{font-size:19px;line-height:1.3}.egg-slots .empty{color:var(--muted);font-size:.8rem}.controls button{min-width:44px}.row{display:flow-root}.row .bar{clear:both;margin-top:6px}.row b{font-variant-numeric:tabular-nums}button:hover:not(:disabled){filter:brightness(.94)}@media(max-width:480px){.row b{float:none;display:block}.actions button{flex:1 1 auto}main{padding-top:16px}header{border-radius:18px}}</style></head>
+<body><main><header><p>MRDHQ · Personal Finance</p><h1>Eggs in One Basket</h1><p>A stock market diversification lab</p></header>
+<p><a href="/pfm/">← Back to Personal Finance</a></p>
+<nav id="steps" aria-label="Activity progress"></nav>
+<section class="panel" id="screen" aria-labelledby="screen-title"></section>
+<footer>Simulated returns for classroom use. Inspired by <a href="https://sites.google.com/mtlsd.net/stockmarketexplorer/eggs-in-one-basket">Stock Market Explorer</a>.</footer>
+</main>
+<script>
+"use strict";
+const sectors=["Technology","Gaming","Food & Drink","Health Care","Energy","Retail"];
+const icons=["💻","🎮","🍔","💊","⚡","👟"];
+const descriptions=["Devices, software and chips","Consoles and game studios","Restaurants and packaged foods","Medicine and medical services","Oil, gas and renewables","Stores and apparel"];
+const months=["September","October","November","December","January","February","March","April"];
+const news=[
+["Demand jumps for a new generation of chips.","A major software company cuts its sales forecast."],
+["A new console sells out on launch weekend.","Several major game releases are delayed."],
+["Lower ingredient costs lift restaurant profits.","A supply shortage pushes food costs higher."],
+["A promising new treatment receives approval.","A major clinical trial misses its goal."],
+["An oil supply cut lifts energy prices.","An oversupply sends oil prices lower."],
+["Holiday spending tops expectations.","Shoppers pull back on clothing and accessories."]
+];
+const broadNews=["Consumer spending slows across the economy.","A stronger jobs report lifts investor confidence."];
+const balanced=[2,2,2,2,1,1];
+const allIn=sector=>sectors.map((_,index)=>index===sector?10:0);
+const money=n=>new Intl.NumberFormat("en-US",{style:"currency",currency:"USD",maximumFractionDigits:2,minimumFractionDigits:2}).format(n);
+const percent=n=>`${n>0?"+":""}${(n*100).toFixed(1)}%`;
+const sum=values=>values.reduce((a,b)=>a+b,0);
+const random=(min,max)=>min+Math.random()*(max-min);
+function makeSeason(){
+  return months.map(month=>{
+    const shock=Math.floor(random(0,8));
+    const up=Math.random()<.5;
+    const market=.006+(shock>=6?(up?1:-1)*random(.045,.10):random(-.025,.03));
+    const returns=sectors.map((_,index)=>market+random(-.035,.035)+(index===shock?(up?1:-1)*random(.13,.24):0));
+    return {month,returns,shock,headline:shock<6?news[shock][up?0:1]:broadNews[up?1:0]};
+  });
+}
+function classroomSeason(){
+ const events=[[0,0,[12,2,1,0,-1,1]],[4,1,[1,0,2,1,-15,0]],[1,0,[3,18,0,1,-1,2]],[6,0,[-7,-8,-4,-3,-6,-5]],[3,0,[1,0,1,16,0,1]],[0,1,[-18,-3,1,0,2,-1]],[5,0,[2,1,3,0,1,12]],[7,1,[5,4,3,2,4,3]]];
+ return events.map(([shock,negative,returns],i)=>({month:months[i],shock,returns:returns.map(v=>v/100),headline:shock<6?news[shock][negative]:broadNews[negative]}));
+}
+function balances(allocation,season){
+  let positions=allocation.map(eggs=>eggs*100);
+  return [sum(positions),...season.map(round=>{
+    positions=positions.map((value,index)=>value*(1+round.returns[index]));
+    return sum(positions);
+  })];
+}
+let allocation=sectors.map(()=>0), season=classroomSeason(), mode="classroom", month=0, experiment=null, roadSeason=null;
+let road=null;
+const screen=document.querySelector("#screen");
+const steps=document.querySelector("#steps");
+const action=(key,label,alt=false)=>`<button data-action="${key}" class="${alt?"alt":""}">${label}</button>`;
+function show(step,title,body,focus=true){
+  steps.innerHTML=["Plan","Build","School year","Results","100 experiments","Bonus"].map((label,index)=>index===step?`<strong aria-current="step">${label}</strong>`:`<span>${label}</span>`).join("");
+  screen.innerHTML=`<h2 id="screen-title" tabindex="-1">${title}</h2>${body}`;
+  if(focus)document.querySelector("#screen-title").focus();
+}
+function plan(){
+  show(0,"Where will you put your $1,000?",`<p>You get 10 eggs worth $100 each. Put all 10 into six baskets representing different parts of the economy. You can go all-in on one sector or spread your money across several.</p><p>Once you lock in your mix, reveal eight months of market news. Compare your results with other portfolios that faced the same headlines. Classroom mode gives everyone the same events; random mode gives you a new market.</p><div class="actions">${action("classroom","Classroom mode")+action("random","Random mode",true)}</div>`,false);
+}
+function build(focus=true){
+  const remaining=10-sum(allocation);
+  const used=allocation.filter(Boolean).length;
+  show(1,"Build your portfolio",`<p id="budget" aria-live="polite"><strong>${remaining} of 10 eggs left</strong> · ${used} of 6 sectors funded</p><p class="muted">${mode==="classroom"?"Classroom mode":"Random mode"} · Each egg represents $100.</p>
+  <div class="grid">${sectors.map((name,index)=>`<article class="card"><h3>${icons[index]} ${name}</h3><p class="muted">${descriptions[index]}</p><div class="controls">
+  <button class="alt" data-action="minus" data-sector="${index}" aria-label="Remove egg from ${name}" ${allocation[index]===0?"disabled":""}>−</button>
+  <strong>${allocation[index]}</strong>
+  <button class="alt" data-action="plus" data-sector="${index}" aria-label="Add egg to ${name}" ${remaining===0?"disabled":""}>+</button>
+  <span>${money(allocation[index]*100)}</span></div><div class="egg-slots" aria-hidden="true">${allocation[index]?Array.from({length:allocation[index]},()=>" <span>🥚</span>").join(""):"<span class=\"empty\">Empty basket</span>"}</div></article>`).join("")}</div>
+  <div class="actions">${action("spread","Spread across all six",true)}${action("clear","Clear",true)}<button data-action="start" ${remaining?"disabled":""}>Lock in and start</button></div>`,focus);
+}
+function graph(series,ticks){
+  const lower=Math.min(1000,...series.flatMap(item=>item.values)), upper=Math.max(1000,...series.flatMap(item=>item.values));
+  const y=value=>178-152*(value-lower)/Math.max(upper-lower,1);
+  const x=index=>68+510*index/Math.max(ticks-1,1);
+  return `<svg class="chart" viewBox="0 0 610 208" role="img" aria-label="Portfolio value by month. Dashed line marks the starting balance of 1,000 dollars.">
+  <line x1="68" x2="580" y1="${y(1000)}" y2="${y(1000)}" stroke="#68788a" stroke-dasharray="5 5"/>
+  <text x="5" y="${y(1000)+4}" font-size="13" fill="#14263d">$1,000</text>
+  ${series.map(({values,color})=>`<polyline points="${values.map((value,index)=>`${x(index)},${y(value)}`).join(" ")}" fill="none" stroke="${color}" stroke-width="3"/>${values.map((value,index)=>`<circle cx="${x(index)}" cy="${y(value)}" r="4" fill="${color}"><title>${index?months[(index-1)%8]:"Start"}: ${money(value)}</title></circle>`).join("")}`).join("")}
+  <text x="68" y="200" font-size="13" fill="#14263d">Start</text><text x="545" y="200" font-size="13" fill="#14263d">${ticks===9?"April":""}</text></svg>`;
+}
+function advance(){
+ const round=season[month];
+ if([0,2,3].includes(month)){
+ const options=round.shock>=6?["One sector","Several sectors"]:sectors;
+ show(2,round.month+" · Predict the impact",`<h3>${round.headline}</h3><p>${round.shock>=6?"How widely could this news affect the market?":"Which sector is most directly affected?"}</p><div class="actions">${options.map((name,i)=>action("predict-"+i,name,true)).join("")}</div>`);
+ }else{month++;play();}
+}
+function play(feedback=""){
+  const values=balances(allocation,season).slice(0,month+1);
+  const last=values.at(-1);
+  const change=month?last-values.at(-2):0;
+  const round=season[month-1];
+  show(2,round?`${round.month} · Month ${month} of 8`:"Before the opening bell",`
+    <p class="total">${money(last)}</p><p class="compact ${change<0?"negative":"positive"}">${round?`${change<0?"Down":change>0?"Up":"Unchanged"}${change?" "+money(Math.abs(change))+" this month":""}`:"Starting balance"}</p>
+    ${graph([{values,color:"#12665c"}],9)}
+    ${feedback?`<p class="note" role="status">${feedback}</p>`:""}${round?`<h3>${round.headline}</h3><div class="grid">${sectors.map((name,index)=>`<div class="card"><strong>${icons[index]} ${name}</strong><br><span class="${round.returns[index]<0?"negative":"positive"}">${percent(round.returns[index])}</span> · ${allocation[index]} starting eggs</div>`).join("")}</div>`:"<p>Watch how news affects different baskets. Some months will ask you to predict the impact first.</p>"}
+    <div class="actions">${action(month===8?"results":"next",month===8?"See results":month===0?"Reveal September":"Reveal next month")}</div>`);
+}
+function strongest(){
+  return allocation.indexOf(Math.max(...allocation));
+}
+function results(){
+  const ending=balances(allocation,season).at(-1);
+  const rows=[["Your mix",ending],["Six-sector mix",balances(balanced,season).at(-1)],...sectors.map((name,index)=>[`All in on ${name}`,balances(allIn(index),season).at(-1)])].sort((a,b)=>b[1]-a[1]);
+  const max=Math.max(1000,...rows.map(row=>row[1]));
+  show(3,"Same headlines, different results",`<p class="total">${money(ending)}</p><p>Return on your original $1,000 <strong>${percent(ending/1000-1)}</strong></p>
+  ${rows.map(([name,value])=>`<div class="row">${name}<b>${money(value)} · <span class="${value<1000?"negative":"positive"}">${percent(value/1000-1)}</span></b><div class="bar" aria-hidden="true"><span style="background:${name==="Your mix"?"#327bb8":value<1000?"#a63231":"#12665c"};width:${100*value/max}%"></span><i style="left:${100000/max}%"></i></div></div>`).join("")}
+  <p class="muted">The marker shows your $1,000 starting point. Every portfolio faced the same eight headlines. Replaying helps compare strategies, but real investors cannot know future headlines.</p><p class="note">Diversification can reduce the impact of a single sector’s losses, but it does not guarantee a profit or the highest return.</p>
+  <div class="actions">${action("experiment","Repeat the experiment 100 times")}${action("retry","Change mix, replay same year",true)}${action("fresh","Start a new year",true)}${action("bonus","Bonus ride",true)}</div>`);
+}
+function simulate(){
+  if(!experiment){
+    const years=Array.from({length:100},makeSeason);
+    experiment=[[ `All in on ${sectors[strongest()]}`,allIn(strongest())],["Your mix",allocation],["Six-sector mix",balanced]].map(([label,mix])=>({label,values:years.map(year=>balances(mix,year).at(-1)).sort((a,b)=>a-b)}));
+  }
+  const minimum=Math.floor(Math.min(1000,...experiment.flatMap(row=>row.values))/100)*100;
+  const maximum=Math.ceil(Math.max(1000,...experiment.flatMap(row=>row.values))/100)*100;
+  const position=value=>2+96*(value-minimum)/Math.max(1,maximum-minimum);
+  show(4,"One year can fool you",`<p>Each experiment starts again with $1,000. All three portfolios face the same news in each experiment. These are independent simulated years, not 100 years of compounding.</p>
+  ${experiment.map(({label,values})=>`<h3>${label}</h3><div style="display:grid;grid-template-columns:repeat(25,1fr);gap:3px;max-width:500px" aria-hidden="true">${values.map(value=>`<span style="aspect-ratio:1.4;background:${value<=800?"#a63231":"#12665c"};border-radius:3px"></span>`).join("")}</div><p class="compact">Low <strong>${money(values[0])}</strong> · Median <strong>${money((values[49]+values[50])/2)}</strong> · High <strong>${money(values[99])}</strong></p><p class="compact">Finished below $1,000 in <strong>${values.filter(v=>v<1000).length}</strong> years. Lost at least $200 in <strong>${values.filter(v=>v<=800).length}</strong> years.</p>`).join("")}
+  <p class="muted">Red = lost at least $200. Green = avoided a major loss (not necessarily a profit).</p>
+  <div class="note"><strong>Quick check</strong><p>What can spreading money across sectors accomplish?</p><div class="actions">${action("wrong","Guarantee a profit",true)}${action("right","Reduce the effect of one sector’s drop",true)}${action("wrong","Prevent losses during a downturn",true)}</div><p id="feedback" role="status"></p></div>
+  <details class="note"><summary>Class discussion</summary><ol><li>Which portfolio had the widest range? Use its low and high to support your answer.</li><li>Find a year or headline where spreading out helped or hurt. Why?</li><li>How could a broad slowdown affect several baskets at once?</li></ol></details>
+  <div class="actions">${action("results","Back to results",true)}${action("bonus","Bonus ride",true)}</div>`);
+}
+function bonus(){
+  if(!roadSeason)roadSeason=[classroomSeason(),makeSeason(),makeSeason()].flat();
+  show(5,"Bonus · Basket Run",`<p>Keep your egg intact over 24 months of news. A month with a move of 12% or more in either direction is a rough stretch. Brace for rough stretches. Coast on smoother ones. A diversified road may have few or no rough stretches; that is the point of the comparison.</p>
+  <div class="actions">${action("rideSingle",`Ride ${sectors[strongest()]}'s road`)}${action("rideSpread","Ride the six-sector road")}${action("results","Back to results",true)}</div>`);
+}
+function startRide(mix,label){
+  const path=balances(mix,roadSeason);
+  road={label,moves:path.slice(1).map((v,i)=>v/path[i]-1),index:0,health:3,score:0,message:""};
+  ride();
+}
+function ride(){
+  const {label,moves,index,health,score,message}=road;
+  const finished=index===moves.length||health===0;
+  show(5,label,`<p role="status">${message}</p><p><strong>Shell strength ${health}/3 · Good calls ${score}/${index}</strong></p>${finished?
+    `<p>${health?"You made it to the finish.":"Your egg cracked."} This road had <strong>${moves.filter(v=>Math.abs(v)>=.12).length}</strong> rough months out of 24. Try the other road and compare.</p><div class="actions">${action("bonus","Choose a road")}</div>`:
+    `<p>Stretch ${index+1} of 24 · Portfolio moved <strong>${percent(moves[index])}</strong></p><div class="actions">${action("brace","Brace (12% or more)")}${action("coast","Coast (under 12%)",true)}${action("bonus","Choose a road",true)}</div>`}`);
+}
+screen.addEventListener("click",event=>{
+  const control=event.target.closest("button[data-action]");
+  if(!control)return;
+  const key=control.dataset.action;
+  const sector=Number(control.dataset.sector);
+  if(key.startsWith("predict-")){const r=season[month];const correct=r.shock>=6?1:r.shock;const explanation=r.shock>=6?"Market-wide news can affect several sectors at once.":sectors[r.shock]+" is most directly affected; other sectors can move too.";month++;play((Number(key.slice(8))===correct?"Correct! ":"Not quite. ")+explanation);return;}
+  switch(key){
+    case "classroom":mode="classroom";season=classroomSeason();build();break;
+    case "random":mode="random";season=makeSeason();build();break;
+    case "build":case "retry":build();break;
+    case "plus":case "minus":{
+      allocation[sector]+=key==="plus"?1:-1;
+      build(false);
+      const same=screen.querySelector(`[data-action="${key}"][data-sector="${sector}"]:enabled`);
+      (same||screen.querySelector('[data-action="start"]:enabled')||screen.querySelector(`[data-sector="${sector}"]:enabled`))?.focus();
+      break;
+    }
+    case "spread":allocation=[...balanced];build();break;
+    case "clear":allocation=allocation.map(()=>0);build();break;
+    case "start":month=0;experiment=null;roadSeason=null;play();break;
+    case "next":advance();break;
+    case "results":results();break;
+    case "fresh":plan();break;
+    case "experiment":simulate();break;
+    case "right":document.querySelector("#feedback").textContent="Correct. A single sector’s drop affects only part of a spread-out portfolio. A widespread downturn can still hurt several baskets at once.";break;
+    case "wrong":document.querySelector("#feedback").textContent="Try again. Check how many years the six-sector portfolio still lost money.";break;
+    case "bonus":bonus();break;
+    case "rideSingle":startRide(allIn(strongest()),`${sectors[strongest()]} road`);break;
+    case "rideSpread":startRide(balanced,"Six-sector road");break;
+    case "brace":case "coast":{
+      const rough=Math.abs(road.moves[road.index])>=.12;
+      const correct=(key==="brace")===rough;
+      if(correct)road.score++;
+      if(rough&&key==="coast")road.health--;
+      road.message=correct?"Good call.":rough?"That rough stretch damaged your shell.":"That stretch was smooth enough to coast.";
+      road.index++;
+      ride();break;
+    }
+  }
+});
+plan();
+</script></body></html>
