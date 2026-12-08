@@ -63,4 +63,5 @@ function zoneTime(zone){const parts=new Intl.DateTimeFormat('en-US',{timeZone:zo
 function marketOpen(m){const z=zoneTime(m.zone);return !['Sat','Sun'].includes(z.day)&&m.sessions.some(s=>z.mins>=s[0]&&z.mins<s[1])}
 function updateMarkets(){const now=new Date();$('marketClock').textContent=now.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',second:'2-digit'});const ny=marketOpen(MARKETS[0]);$('marketBadge').className='market-badge '+(ny?'open':'closed');$('marketBadgeText').textContent=ny?'NYSE Market Open':'NYSE Market Closed';$('globalMarkets').innerHTML=MARKETS.map(m=>{const z=zoneTime(m.zone),open=marketOpen(m);return'<div class="market-chip"><div class="market-name">'+m.name+'</div><div class="market-time">'+z.display+'</div><div class="market-status '+(open?'open':'closed')+'">'+(open?'Open':'Closed')+'</div></div>'}).join('')}
 updateMarkets();setInterval(updateMarkets,1000);loadDashboardSnapshot();
-</script></body></html>
+</script><script defer src="/assets/classroom-timer.js"></script>
+</body></html>
