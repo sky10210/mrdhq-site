@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex"><title>Insurance Decision Lab | MRDHQ</title>
+<style>
+:root{--navy:#14283f;--ink:#253341;--teal:#17675f;--cream:#f6f3ec;--line:#d9e2de;--gold:#e1ad4f}
+*{box-sizing:border-box}body{margin:0;background:var(--cream);color:var(--ink);font:16px/1.55 system-ui, sans-serif}button,select,input,textarea{font:inherit}button,select,input{min-height:44px}button{cursor:pointer}a{color:var(--teal)}:focus-visible{outline:3px solid #a65503;outline-offset:3px}header{background:var(--navy);color:white;padding:15px 20px}header div{max-width:920px;margin:auto;display:flex;align-items:center;justify-content:space-between;gap:16px}header a{color:white}header b{font-size:.92rem;letter-spacing:.075em}main{max-width:920px;margin:auto;padding:24px 18px 45px}.eyebrow{letter-spacing:.12em;color:var(--teal);font-size:.79em;font-weight:800;text-transform:uppercase;margin:0}.card{background:white;border:1px solid var(--line);border-radius:17px;padding:clamp(16px,4vw,30px);margin:14px 0;box-shadow:0 8px 22px #14283f09}.steps{display:flex;gap:8px;flex-wrap:wrap}.step{font-size:.79rem;padding:4px 11px;border-radius:30px;background:#e7ebe8;color:#34414c}.step[aria-current=step]{background:var(--teal);color:white;font-weight:700}
+h1,h2,h3{color:var(--navy);line-height:1.19}h1{font-size:clamp(1.9em,5vw,2.7em);margin:.25em 0 .55em}h2{font-size:1.35rem}h3{font-size:1.1rem}.rule,.result{padding:12px 15px;border-left:4px solid var(--teal);background:#edf6f3;margin:15px 0}.retry{background:#fff5df;border-color:#9e5708}.choice{display:block;border:1px solid var(--line);border-radius:10px;padding:12px;margin:8px 0;cursor:pointer}.choice:has(input:checked){border:2px solid var(--teal);padding:11px;background:#edf6f3}.choice input{min-height:auto;margin-right:9px;accent-color:var(--teal)}label{font-weight:600}fieldset{min-width:0;border:0;padding:0;margin:14px 0}legend{font-weight:750;color:var(--navy)}.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:17px}.btn{border-radius:9px;padding:9px 15px;border:1px solid var(--teal);background:var(--teal);color:white;font-weight:700}.secondary{background:white;color:var(--teal)}.muted{font-size:.92rem;color:#4b5b69}.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.plan{padding:15px;border:1px solid var(--line);border-radius:12px}.plan:has(input:checked){border:2px solid var(--teal);padding:14px;background:#edf6f3}.plan label{display:block}.plan input{min-height:auto;accent-color:var(--teal)}.big{font-size:1.42rem;font-weight:780;color:var(--navy)}dl{margin:10px 0}dt{font-size:.88rem}dd{margin:0 0 6px;font-weight:700}.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,3fr);align-items:center;gap:10px;margin:8px 0}select,textarea{width:100%;border:1px solid #83929a;border-radius:7px;background:white;color:var(--ink);padding:8px}textarea{resize:vertical}.error{color:#8a321b;font-weight:650}.summary{display:flex;gap:20px;flex-wrap:wrap}.summary div{flex:1;min-width:170px}details{margin:16px 0}summary{cursor:pointer;font-weight:750;color:var(--teal)}footer{margin-top:20px}.title-focus:focus{outline:none}button:disabled{opacity:.55}.print-only{display:none}@media(max-width:640px){.grid{grid-template-columns:1fr}.row{grid-template-columns:1fr}.summary{gap:8px}}@media print{header,.steps,.actions,footer,.screen-only{display:none!important}body,.card{background:white;box-shadow:none}main{padding:0}.card{border:0}.print-only{display:block}.plan{break-inside:avoid}}
+</style></head><body><header><div><b>MRDHQ · PERSONAL FINANCE LAB</b><a href="../">Back to Test</a></div></header><main>
+<nav aria-label="Lesson progress" id="steps" class="steps"></nav><section id="app" class="card"></section>
+<footer class="muted">Classroom review edition · Fictional policies and claims · No name, account, or score submission. Progress stays in this browser when local storage is available.</footer></main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id), app=$('app'), money=n=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',maximumFractionDigits:0}).format(n), key='mrdhq-insurance-lab-v1';
+const plans=[
+ {name:'Lower premium',premium:720,col:1000,comp:500,limit:10000},
+ {name:'Balanced',premium:960,col:500,comp:250,limit:25000},
+ {name:'Lower deductible',premium:1260,col:250,comp:100,limit:50000}
+];
+const cases=[
+ {title:'Parking lot scrape',kind:'col',cost:1800,story:'You hit a concrete post while parking. Damage to your own car is $1,800. No one else was involved.',type:'Collision'},
+ {title:'Hailstorm overnight',kind:'comp',cost:450,story:'Hail dents the hood of your parked car. The covered repair estimate is $450.',type:'Comprehensive'},
+ {title:'Damage to someone else’s car',kind:'limit',cost:13500,story:'You cause a crash with no injuries. You are responsible for $13,500 of damage to the other driver’s car. Ignore damage to your own car in this case.',type:'Property damage liability'}
+];
+const questions=[
+ {name:'Premiums',rule:'The premium is the price of keeping the policy. It counts even if you never file a claim.',q:'A policy costs $80 a month. What do you pay in premiums over 12 months with no claims?',options:['$80','Nothing, because you did not file a claim','$960','$800'],a:2,why:'$80 × 12 = $960. The premium is the starting cost in every scenario.'},
+ {name:'Deductibles',rule:'For this lab’s collision and comprehensive coverage, you pay up to the deductible on each claim. If the loss is smaller, you pay only the loss.',q:'A covered repair costs $350 and your deductible is $500. What do you pay toward that repair?',options:['$150','$350','$500','$0, because the repair is covered'],a:1,why:'You pay the smaller of the covered repair bill and the deductible. Here that is $350.'},
+ {name:'Match the coverage',rule:'Collision covers your car hitting an object in these examples. Comprehensive covers events such as hail or theft. Property damage liability covers damage you cause to someone else’s property, up to the policy limit.',q:'Which coverage would you look at for hail damage to your parked car?',options:['Collision','Property damage liability','All three cover it in the same way','Comprehensive'],a:3,why:'Hail is a comprehensive claim in this lab, even though the damage is to your own car.'},
+ {name:'Liability limits',rule:'A limit caps what the insurer pays. In this lab there is no property damage liability deductible.',q:'You owe $12,000 for damage to someone else’s car and your limit is $10,000. How much is left for you to pay?',options:['$2,000','$10,000','$12,000','$0, because having insurance removes the rest'],a:0,why:'$12,000 − $10,000 = $2,000 left for you.'},
+ {name:'Put the steps in order',rule:'For a covered repair on your car, first identify the coverage, then compare the repair with the deductible for that coverage, then record what each side pays.',q:'Rank the steps from first to last.',rank:['Record the driver’s and insurer’s shares','Identify which coverage applies','Compare the covered repair bill with its deductible'],a:[1,2,0],why:'Coverage tells you which deductible to use. Comparing the numbers gives you both shares.'}
+];
+function fresh(){return {stage:'intro',q:0,attempt:0,earned:[],plan:null,i:0,selected:null,grade:null,done:[],note:''};}
+let s=fresh();try{const v=JSON.parse(localStorage.getItem(key));if(v&&['intro','warm','plan','play','result','end'].includes(v.stage)&&Number.isInteger(v.q)&&v.q>=0&&v.q<=5&&Array.isArray(v.earned)&&Number.isInteger(v.i)&&v.i>=0&&v.i<=3&&(v.plan===null||plans[v.plan])&&Array.isArray(v.done))s=v;}catch{}
+function persist(){try{localStorage.setItem(key,JSON.stringify(s));}catch{}}
+function own(plan,c){return c.kind==='limit'?Math.max(0,c.cost-plan.limit):Math.min(c.cost,plan[c.kind]);}
+function total(plan){return plan.premium+cases.reduce((sum,c)=>sum+own(plan,c),0);}
+function heading(tag,txt){return '<'+tag+' id="stageTitle" tabindex="-1" class="title-focus">'+txt+'</'+tag+'>';}
+function action(txt,which,secondary=false){return '<button type="button" class="btn '+(secondary?'secondary':'')+'" data-action="'+which+'">'+txt+'</button>';}
+function options(list,name,selected){return list.map((t,i)=>'<label class="choice"><input type="radio" name="'+name+'" value="'+i+'" '+(selected===i?'checked':'')+'> '+t+'</label>').join('');}
+function getChoice(name){const x=app.querySelector('input[name="'+name+'"]:checked');return x?Number(x.value):null;}
+function err(msg){$('err').textContent=msg;}
+function help(){return '<details><summary>Coverage cheat sheet</summary><p>Collision: your car hits something. Comprehensive: hail, theft and similar covered events. For these two, pay the smaller of the repair and deductible. Property damage liability: damage you cause to others’ property; you owe what exceeds the limit in this lab.</p></details>';}
+function render(focus=true){
+ const current=s.stage==='intro'?0:s.stage==='warm'?1:s.stage==='plan'?2:['play','result'].includes(s.stage)?3:4;
+ $('steps').innerHTML=['Overview','Warm-up','Pick a policy','Run the claims','Compare'].map((x,i)=>'<span class="step" '+(i===current?'aria-current="step"':'')+'>'+x+'</span>').join('');
+ let h='';
+ if(s.stage==='intro'){h='<p class="eyebrow">One class period · 25–35 minutes</p>'+heading('h1','Insurance Decision Lab')+'<p>You’re choosing auto coverage for your first car. Which policy would you pick before you know what the year will throw at you?</p><div class="rule"><b>Your constraint:</b> You have set aside up to $1,300 for annual premiums and have a separate $600 emergency fund for claims. All three policies are fictional. Your fund is a comparison benchmark, not a hard spending cap.</div><p>Answer five warm-up questions, choose one policy for the year, then apply it to three claims. You’ll compare what each plan would have cost under the same events.</p><div class="actions">'+action('Start the warm-up','start')+'</div><details><summary>Teacher notes and source</summary><p>About 5–8 min for the warm-up, 4 min to compare plans, 10–15 min for claims, and 6–8 min to discuss. <b>Key:</b> No claims: Lower premium ($720). Only the collision: Balanced ($1,460). All three claims: Lower deductible ($1,610), versus Balanced ($1,710) and Lower premium ($5,670). Discuss why a plan that wins in hindsight is not automatically the best choice before the claims. See the <a href="https://www.insurance.pa.gov/Documents/auto_glossary.pdf">Pennsylvania Insurance Department’s auto insurance glossary</a> for vocabulary. This is not a real quote or coverage recommendation; the exercise isolates three coverages and leaves out other features of real policies.</p></details>';}
+ if(s.stage==='warm'){
+  const q=questions[s.q];h='<p class="eyebrow">Warm-up '+(s.q+1)+' of 5</p>'+heading('h1',q.name)+'<div class="rule">'+q.rule+'</div><fieldset><legend>'+q.q+'</legend>';
+  if(q.rank)h+=['First','Second','Third'].map((t,i)=>'<div class="row"><label for="rank'+i+'">'+t+'</label><select id="rank'+i+'"><option value="">Choose a step</option>'+q.rank.map((a,k)=>'<option value="'+k+'" '+(s.selected?.[i]===k?'selected':'')+'>'+a+'</option>').join('')+'</select></div>').join('');
+  else h+=options(q.options,'warm',s.selected);
+  h+='</fieldset><p id="err" class="error" role="alert"></p>';
+  if(s.grade==='retry')h+='<div class="result retry"><b>Try once more.</b> Use the rule above to check your choice.</div>';
+  if(s.grade==='correct'||s.grade==='review')h+='<div class="result"><b>'+(s.grade==='correct'?'Correct.':'Review the answer.')+'</b> '+q.why+'</div>';
+  h+='<div class="actions">'+(s.grade==='correct'||s.grade==='review'?action(s.q===4?'Compare policies':'Next warm-up','warmnext'):action('Check answer','warmcheck'))+'</div>';
+ }
+ if(s.stage==='plan'){h='<p class="eyebrow">Make your policy choice before the claims</p>'+heading('h1','Pick your policy')+'<p>You have $600 for unexpected claims. The annual premium is budgeted separately. How much would you pay to reduce the risk of a large claim bill?</p><fieldset><legend>Choose one policy for the year</legend><div class="grid">'+plans.map((p,i)=>'<div class="plan"><label><input type="radio" name="policy" value="'+i+'" '+(s.plan===i?'checked':'')+'> '+p.name+'</label><span class="big">'+money(p.premium)+'</span> / year <span class="muted">('+money(p.premium/12)+'/mo)</span><dl><dt>Collision deductible</dt><dd>'+money(p.col)+'</dd><dt>Comprehensive deductible</dt><dd>'+money(p.comp)+'</dd><dt>Property damage liability limit</dt><dd>'+money(p.limit)+'</dd></dl></div>').join('')+'</div></fieldset><p class="muted">Assume the same fictional car, driver and other coverage across all three plans. You can’t switch after seeing a claim.</p><p id="err" class="error" role="alert"></p><div class="actions">'+action('Lock policy and start claims','lock')+'</div>';}
+ if(s.stage==='play'||s.stage==='result'){
+  const c=cases[s.i],p=plans[s.plan],out=own(p,c);
+  const paid=s.done.reduce((sum,x)=>sum+x.own,0);
+  const opts=[...new Set([0,c.cost,out,p[c.kind],c.cost-out])].filter(x=>Number.isFinite(x)&&x>=0).sort((a,b)=>a-b);
+  h='<p class="eyebrow">Claim '+(s.i+1)+' of 3 · '+p.name+'</p>'+heading('h1',c.title)+'<p>'+c.story+'</p><div class="rule"><b>'+c.type+':</b> '+money(p[c.kind])+(c.kind==='limit'?' limit':' deductible')+' on your policy.</div>';
+  if(s.stage==='play'){
+   h+='<fieldset><legend>What do you pay out of pocket on this claim?</legend>'+options(opts.map(money),'claim',s.selected)+'</fieldset><p id="err" class="error" role="alert"></p>'+help()+'<div class="actions">'+action('Check and settle claim','settle')+'</div>';
+  }else{
+   h+='<div class="result"><b>'+(s.done[s.i].correct?'Correct.':'Here’s how this settles.')+'</b> '+(c.kind==='limit'?'Your policy pays up to its limit. You owe the rest.':'You pay the smaller of the repair cost and the deductible.')+'</div><div class="summary"><div>You owe <b>'+money(out)+'</b><br>Insurer pays <b>'+money(c.cost-out)+'</b></div><div>Claims you owe so far <b>'+money(paid)+'</b><br>'+ (paid>600?'Amount beyond your $600 fund <b>'+money(paid-600):'Amount left in your $600 fund <b>'+money(600-paid))+'</b></div></div><div class="actions">'+action(s.i===2?'Compare all policies':'Next claim','claimnext')+'</div>';
+  }
+ }
+ if(s.stage==='end'){
+  const p=plans[s.plan],n=s.done.filter(x=>x.correct).length,sum=s.earned.reduce((a,b)=>a+b,0);
+  h='<p class="eyebrow">Decision review</p>'+heading('h1','Would you pick the same policy?')+'<p>You chose <b>'+p.name+'</b>. You got <b>'+n+'/3</b> claim predictions right. Warm-up score: <b>'+sum+'/10</b> (2 first try, 1 second try).</p><p class="muted">Compare insurance premiums and the driver’s share of the same losses. These are scenario totals, not forecasts.</p><div class="grid">'+plans.map(x=>'<div class="plan"><h3>'+x.name+'</h3><dl><dt>Annual premium / no claims</dt><dd>'+money(x.premium)+'</dd><dt>Total if only the parking scrape happens</dt><dd>'+money(x.premium+own(x,cases[0]))+'</dd><dt>Total with all three claims</dt><dd>'+money(total(x))+'</dd><dt>Claims beyond the $600 fund</dt><dd>'+money(Math.max(0,total(x)-x.premium-600))+'</dd></dl></div>').join('')+'</div><h2>Defend your decision</h2><label for="note">Would you keep your plan? Use at least one number from the comparison and explain how your $600 fund affected your decision.</label><textarea id="note" class="screen-only" rows="3" maxlength="600"></textarea><p id="printNote" class="print-only"></p><div class="actions">'+action('Try a different policy','replay')+action('Print or save this report','print',true)+action('Restart lesson','restart',true)+'</div>';
+ }
+ app.innerHTML=h; if(s.stage==='end'){$('note').value=s.note;$('printNote').textContent=s.note;} persist(); if(focus){const fb=(s.stage==='warm'&&s.grade)?app.querySelector('.result'):null;if(fb){fb.setAttribute('tabindex','-1');fb.focus();}else $('stageTitle').focus();}
+}
+app.addEventListener('input',e=>{if(e.target.id==='note'){s.note=e.target.value;$('printNote').textContent=s.note;persist();}});
+app.addEventListener('click',e=>{const a=e.target.closest('[data-action]')?.dataset.action;if(!a)return;
+ if(a==='start')s.stage='warm';
+ if(a==='warmcheck'){
+  if(s.grade==='correct'||s.grade==='review')return;
+  const q=questions[s.q]; const sel=q.rank?[0,1,2].map(i=>$('rank'+i).value):getChoice('warm');
+  if(q.rank&&(sel.some(v=>v==='')||new Set(sel).size!==3)){err('Choose each step once.');return;}
+  if(sel===null){err('Choose an answer first.');return;}
+  s.selected=q.rank?sel.map(Number):sel;
+  const ok=q.rank?q.a.every((x,i)=>x===s.selected[i]):q.a===s.selected;
+  if(ok||s.attempt===1){s.earned[s.q]=ok?(s.attempt===0?2:1):0;s.grade=ok?'correct':'review';}else{s.attempt=1;s.grade='retry';}
+ }
+ if(a==='warmnext'){if(++s.q===5)s.stage='plan';s.attempt=0;s.selected=null;s.grade=null;}
+ if(a==='lock'){const p=getChoice('policy');if(p===null){err('Choose a policy to continue.');return;}s.plan=p;s.i=0;s.selected=null;s.done=[];s.stage='play';}
+ if(a==='settle'){
+  const c=cases[s.i],p=plans[s.plan],out=own(p,c),opts=[...new Set([0,c.cost,out,p[c.kind],c.cost-out])].filter(x=>Number.isFinite(x)&&x>=0).sort((a,b)=>a-b),i=getChoice('claim');
+  if(i===null){err('Choose an amount first.');return;}s.done.push({own:out,correct:opts[i]===out});s.stage='result';
+ }
+ if(a==='claimnext'){s.i++;s.selected=null;s.stage=s.i===3?'end':'play';}
+ if(a==='replay'){s.stage='plan';s.i=0;s.done=[];s.plan=null;s.note='';}
+ if(a==='restart'){if(!window.confirm('Clear your progress and start over?'))return;s=fresh();}
+ if(a==='print'){window.print();return;}
+ render();
+});
+render(false);
+</script></body></html>
