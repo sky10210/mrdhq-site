@@ -9,6 +9,11 @@ No API keys, external JS, fonts, tile services, or package installation are requ
 - data.js: dated trade data, product examples and separately documented duty provisions
 - geography.js: bundled, rounded country polygons from world.geo.json / Natural Earth (public domain geography)
 
+## Map interaction
+- Drag to pan or rotate, pinch with two fingers, double-click or scroll to zoom (cursor anchored on the flat map), and use the percentage slider or large plus/minus buttons. Zoom is 65–600%.
+- Fit all resets to the U.S.-centered flat world map; Fit lane frames both endpoints. Expand map provides a full-screen-style view; Escape closes it. Arrow keys, +/− and Home also work when the map has keyboard focus.
+- Country labels and route strokes are independently selectable; the selected lane remains linked to the tariff breakdown.
+
 ## Data boundaries
 Scope: a fixed United States hub, five curated industry lenses (automotive, semiconductors, apparel, steel & metals and consumer electronics) with industry-specific partners and comparison markets. Tariff mode displays 28 curated product examples across 12 partner economies; the map is an undirected U.S. import-duty relationship graph, not an export flow. Trade flows mode separately displays the five largest US goods trading partners by January–October 2026 total goods trade. October 2026 Census data are aggregate goods flows, not sector-level or actual shipping routes. Selected product examples use ordinary HTS base rates and curated additional provisions; an unverified provision is never treated as zero. The displayed rate is a scoped illustration, not a full import duty calculation. Sources and assumptions are visible in the interface.
 

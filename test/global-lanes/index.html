@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
 <title>Global Lanes — Trade Intelligence | MRDHQ</title>
-<link rel="stylesheet" href="style.css?v=us-hub-1">
-<script defer src="data.js?v=us-hub-1"></script><script defer src="geography.js"></script><script defer src="app.js?v=us-hub-1"></script>
+<link rel="stylesheet" href="style.css?v=map-navigation-2">
+<script defer src="data.js?v=us-hub-1"></script><script defer src="geography.js"></script><script defer src="app.js?v=map-navigation-2"></script>
 </head>
 <body>
 <header class="masthead">
@@ -22,18 +22,36 @@
   <div class="sidebar-foot"><a href="/test/">← MRDHQ Test lab</a></div>
  </aside>
  <section class="map-area" aria-label="Interactive map">
-  <div class="maphead"><div><p class="eyebrow" id="mapEyebrow">US IMPORT TARIFFS</p><h2 id="mapTitle">Automotive</h2><p id="mapSub">Select a lane to inspect the applicable product and duty.</p></div><div class="map-tabs switch"><button id="flatBtn" class="active" aria-pressed="true">Map</button><button id="globeBtn" aria-pressed="false">Globe</button></div></div>
-  <div id="mapFrame" class="map-frame">
-   <canvas id="map" aria-label="Interactive U.S.-centered trade relationship map. Choose a country on the left for an accessible equivalent." role="img"></canvas>
-   <div class="map-key"><span id="mapKey1"><i></i> Selected lane</span><span id="mapKey2"><i></i> Base rate only</span></div>
-   <div class="map-controls"><button id="zoomIn" aria-label="Zoom in">+</button><button id="zoomOut" aria-label="Zoom out">−</button><button id="resetMap" aria-label="Recenter map" title="Recenter map">⌖</button></div>
-   <div class="map-help" id="mapHelp">Drag to rotate · Scroll to zoom · Select a route</div>
-   <div id="mapStatus" class="map-status" aria-live="polite"></div>
+  <div class="map-panel" id="mapPanel">
+   <div class="maphead">
+    <div><p class="eyebrow" id="mapEyebrow">US IMPORT TARIFFS</p><h2 id="mapTitle">Automotive</h2><p id="mapSub">Select a lane to inspect the applicable product and duty.</p></div>
+    <button class="map-expand" id="expandMap" type="button" aria-expanded="false" title="Expand map"><svg class="expand-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path id="expandGlyph" d="M14 4h6v6m0-6-7 7M10 20H4v-6m0 6 7-7"/></svg><span id="expandLabel">Expand map</span></button>
+   </div>
+   <div id="mapFrame" class="map-frame">
+    <canvas id="map" tabindex="0" aria-label="Interactive U.S.-centered trade relationship map. Drag or use arrow keys to move, pinch or use plus and minus keys to zoom. Select trade lanes using the map or country list." role="img"></canvas>
+    <div class="map-key"><span id="mapKey1"><i></i> Selected lane</span><span id="mapKey2"><i></i> Other partners</span></div>
+    <div id="mapStatus" class="map-status" aria-live="polite"></div>
+   </div>
+   <div class="map-toolbar" aria-label="Map controls">
+    <div class="map-tabs switch" aria-label="Map projection">
+     <button id="flatBtn" class="active" aria-pressed="true" title="Flat world map">Map</button><button id="globeBtn" aria-pressed="false" title="Rotate the three-dimensional globe">Globe</button>
+    </div>
+    <div class="zoom-group" aria-label="Zoom controls">
+     <button id="zoomOut" class="map-icon-btn" aria-label="Zoom out" title="Zoom out"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12h14"/></svg></button>
+     <div class="zoom-slider"><input id="zoomRange" type="range" min="-0.6215" max="2.585" step="0.025" value="0" aria-label="Map zoom"><output id="zoomLevel" for="zoomRange">100%</output></div>
+     <button id="zoomIn" class="map-icon-btn" aria-label="Zoom in" title="Zoom in"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+    </div>
+    <div class="map-actions" aria-label="Recenter or fit">
+     <button id="resetMap" class="map-action" title="Reset to the United States and show all partners"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/></svg><span>Fit all</span></button>
+     <button id="fitLaneBtn" class="map-action" title="Zoom to the United States and the selected partner"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="5" cy="17" r="2"/><circle cx="19" cy="7" r="2"/><path d="M7 16 17 8M4 9V4h5m6 16h5v-5"/></svg><span>Fit lane</span></button>
+    </div>
+   </div>
+   <div class="map-selection"><div class="selection-name"><span class="selection-dot"></span><strong id="mapSelected">United States · Germany</strong><span id="mapSelectedValue">15%</span></div><button id="detailLink" class="detail-link" type="button">View breakdown <span aria-hidden="true">↗</span></button></div>
+   <div class="mapfooter"><p id="mapHelp">Drag to pan · Pinch or scroll to zoom · Tap a route</p><p id="mapFootnote">Relationship map; not shipping routes.</p></div>
   </div>
-  <div class="mapfooter"><div><span id="legendLabel">Rate lens</span><strong id="mapFooterStat">Base + identified provision</strong></div><p id="mapFootnote">Curves connect representative country locations, not actual shipping or flight paths.</p></div>
   <section class="routetable"><div class="tablehead"><div><p class="eyebrow">COMPARE LANES</p><h3 id="compareTitle">Automotive examples</h3></div><span id="tablePeriod">Selected HTS lines</span></div><div class="table-scroll"><table><thead id="thead"></thead><tbody id="tbody"></tbody></table></div></section>
  </section>
- <aside class="detail" aria-label="Route details">
+ <aside class="detail" id="detailPanel" tabindex="-1" aria-label="Route details">
   <div class="detail-top"><span class="eyebrow">SELECTED LANE</span><span id="detailStatus" class="status">DOCUMENTED PROVISION</span></div>
   <div id="routeDetail" aria-live="polite"></div>
   <section class="example" id="example">
