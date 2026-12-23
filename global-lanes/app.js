@@ -4,7 +4,7 @@ const D=window.GLOBAL_LANES_DATA, G=window.GLOBAL_LANES_GEO;
 const $=id=>document.getElementById(id), all=q=>[...document.querySelectorAll(q)];
 const P=Object.fromEntries(D.partners.map(p=>[p.id,p]));
 const I=Object.fromEntries(D.industries.map(i=>[i.id,i]));
-const state={view:"tariff",industry:"apparel",country:"VNM",dir:"imports",lang:"plain",search:"",projection:"globe",lon:-155,lat:38,zoom:1,amount:I.apparel.amount};
+const state={view:"tariff",industry:"auto",country:"DEU",dir:"imports",lang:"plain",search:"",projection:"flat",lon:-98.5,lat:16,zoom:1,amount:I.auto.amount};
 const fmt=new Intl.NumberFormat("en-US",{style:"currency",currency:"USD",maximumFractionDigits:2});
 const pct=x=>x===null?"—":Number(x).toLocaleString("en-US",{maximumFractionDigits:2})+"%";
 const bn=x=>x===null?"—":"$"+x.toFixed(1)+"B";
@@ -19,17 +19,17 @@ const iconPaths={
 };
 const icon=k=>'<svg viewBox="0 0 24 24" fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+iconPaths[k]+'</svg>';
 const product=()=>I[state.industry], provision=(id=state.country)=>D.provisions[state.industry+":"+id]||null;
-const eligible=()=>state.view==="tariff"?product().partners.map(id=>P[id]):D.partners.filter(p=>p.imports!==null).sort((a,b)=>b[state.dir]-a[state.dir]);
+const eligible=()=>state.view==="tariff"?product().partners.map(id=>P[id]):D.partners.filter(p=>p.rank!==null&&p.rank<=5).sort((a,b)=>b[state.dir]-a[state.dir]);
 const formatPartner=p=>state.view==="trade"?bn(p[state.dir]):pct(provision(p.id)?.rate??product().base)+(provision(p.id)?"":" base");
 const routeArrow='<svg viewBox="0 0 54 22" fill="none" aria-hidden="true"><circle cx="4" cy="11" r="3" stroke-width="1.3"/><path d="M7 11h43m-7-5 7 5-7 5" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 function setPressed(el,active){el.classList.toggle("active",active);el.setAttribute("aria-pressed",String(active));}
 function setView(view){state.view=view; if(view==="tariff")state.dir="imports"; if(!eligible().some(p=>p.id===state.country))state.country=eligible()[0].id;state.search="";state.amount=product().amount;focusLane();render();}
 function chooseIndustry(id){state.industry=id;state.country=product().partners.includes(state.country)?state.country:product().partners[0];state.amount=product().amount;state.search="";focusLane();render();}
-function chooseCountry(id,focus=true){if(!eligible().some(p=>p.id===id))return;state.country=id;if(!(P[id].name+" "+P[id].short).toLowerCase().includes(state.search.toLowerCase().trim()))state.search="";if(focus)focusLane();render();}
+function chooseCountry(id,focus=true){if(!eligible().some(p=>p.id===id))return;state.country=id;if(!(P[id].name+" "+P[id].short).toLowerCase().includes(state.search.toLowerCase().trim()))state.search="";if(focus&&state.projection==="globe")focusLane();render();}
 function renderControls(){
  all("[data-view]").forEach(b=>setPressed(b,b.dataset.view===state.view));
  all("[data-dir]").forEach(b=>{setPressed(b,b.dataset.dir===state.dir);b.disabled=state.view==="tariff"&&b.dataset.dir==="exports";b.title=b.disabled?"US import tariffs only; use Trade flows for exports":""});
- $("industrySection").hidden=state.view==="trade";
+ $("industrySection").hidden=state.view==="trade";$("directionSection").hidden=state.view==="tariff";$("hubSub").textContent=state.view==="tariff"?"U.S. import duty perspective":"Two-way merchandise trade";
  $("industries").innerHTML=D.industries.map(i=>'<button class="industry '+(i.id===state.industry?"active":"")+'" aria-pressed="'+(i.id===state.industry)+'" data-industry="'+i.id+'">'+icon(i.icon)+'<span>'+i.name+'</span><span class="num">'+i.partners.length+'</span></button>').join("");
  $("industries").querySelectorAll("button").forEach(b=>b.onclick=()=>chooseIndustry(b.dataset.industry));
  $("search").value=state.search;
@@ -41,19 +41,19 @@ function renderControls(){
 }
 function renderMapText(){
  const tariff=state.view==="tariff";
- $("mapEyebrow").textContent=tariff?"US IMPORT TARIFFS":"US MERCHANDISE TRADE";
+ $("mapEyebrow").textContent=tariff?"UNITED STATES · IMPORT TARIFFS":"UNITED STATES · GOODS TRADE";
  $("mapTitle").textContent=tariff?product().name:(state.dir==="imports"?"Imports into the United States":"Exports from the United States");
- $("mapSub").textContent=tariff?product().product+" · HTS "+product().code:"October 2026 · Census-basis goods trade";
+ $("mapSub").textContent=tariff?product().product+" · HTS "+product().code:"October 2026 · Top five overall partners";
  $("mapKey1").innerHTML='<i></i> '+(tariff?"Selected lane":"Selected trade lane");
- $("mapKey2").innerHTML='<i></i> '+(tariff?"Other example lanes · dashed if base only":"Line width = goods value");
+ $("mapKey2").innerHTML='<i></i> '+(tariff?"Other industry partners":"Line width = goods value");
  $("legendLabel").textContent=tariff?"Tariff snapshot":"Selected country";
  $("mapFooterStat").textContent=tariff?(provision()?pct(provision().rate)+" · identified provisions":pct(product().base)+" · general base only"):bn(P[state.country][state.dir])+" · Oct 2026";
- $("mapFootnote").textContent=tariff?"Conceptual routes; examples are not industry trade volumes.":"Conceptual country-to-country routes, not actual shipments.";
+ $("mapFootnote").textContent=tariff?"U.S.-centered links compare import duties on goods from each partner; not shipping routes.":"Conceptual country-to-country routes, not actual shipments.";
  $("mapHelp").textContent=state.projection==="globe"?"Drag to rotate · Scroll to zoom · Select a lane":"Drag to pan · Scroll to zoom · Select a lane";
 }
 function endpoints(p){
- const start=state.dir==="imports"?p:D.us,end=state.dir==="imports"?D.us:p;
- return '<div class="route-endpoints"><div class="endpoint"><strong>'+start.short+'</strong><span>'+start.name+'</span></div><div class="route-arrow">'+routeArrow+'</div><div class="endpoint"><strong>'+end.short+'</strong><span>'+end.name+'</span></div></div>';
+ const tar=state.view==="tariff",start=tar||state.dir==="exports"?D.us:p,end=tar||state.dir==="exports"?p:D.us;
+ return '<div class="route-endpoints"><div class="endpoint"><strong>'+start.short+'</strong><span>'+start.name+'</span></div><div class="route-arrow">'+(tar?'<svg viewBox="0 0 54 22" fill="none" aria-hidden="true"><circle cx="4" cy="11" r="3" stroke-width="1.3"/><path d="M7 11H47" stroke-width="1.5"/><circle cx="50" cy="11" r="3" stroke-width="1.3"/></svg>':routeArrow)+'</div><div class="endpoint"><strong>'+end.short+'</strong><span>'+end.name+'</span></div></div>';
 }
 const row=(label,val,extra="")=>'<div class="raterow '+extra+'"><span>'+label+'</span><strong>'+val+'</strong></div>';
 function renderDetail(){
@@ -63,7 +63,8 @@ function renderDetail(){
  let html=endpoints(p);
  if(tariff){
   const rate=rule?.rate??i.base;
-  html+='<div class="productline"><h2>'+i.product+'</h2><p>HTS '+i.code+'</p></div><div class="ratehero"><div><div class="value">'+pct(rate)+'</div><div class="sub">'+(rule?(rule.kind==="exempt"?"Base + documented exemption":"Base + identified provisions"):"Ordinary general duty only")+'</div></div><div class="chip">'+(rule?rule.program:"HTS · Column 1 General")+'</div></div><div class="ratebreak">'+row("General base duty",pct(i.base))+(rule?.layers?rule.layers.map(l=>row(l.label,pct(l.rate))).join(""):row(rule?(rule.kind==="exempt"?"Section 301 · product exemption":rule.kind==="additional232"?"Additional Section 232":"Additional Section 301"):"Other duty measures",rule?pct(rule.additional):"Not calculated"))+row("Rate represented",pct(rate),"total")+'</div>';
+  html+='<div class="productline"><h2>'+i.product+'</h2><p>HTS '+i.code+' · '+p.name+' origin</p></div><div class="ratehero"><div><div class="value">'+pct(rate)+'</div><div class="sub">'+(rule?(rule.kind==="exempt"?"Base + documented exemption":"Base + identified provisions"):"Ordinary general duty only")+'</div></div><div class="chip">'+(rule?rule.program:"HTS · Column 1 General")+'</div></div><div class="ratebreak">'+row("General base duty",pct(i.base))+(rule?.layers?rule.layers.map(l=>row(l.label,pct(l.rate))).join(""):row(rule?(rule.kind==="exempt"?"Section 301 · product exemption":rule.kind==="additional232"?"Additional Section 232":"Additional Section 301"):"Other duty measures",rule?pct(rule.additional):"Not calculated"))+row("Rate represented",pct(rate),"total")+'</div>';
+  if(i.roles?.[p.id])html+='<div class="lane-context"><h3>Why this partner?</h3><p>'+i.roles[p.id]+'</p></div>';
   if(rule?.assumption)html+='<p class="note">'+rule.assumption+'</p>';
   else if(i.prefer?.includes(p.id))html+='<p class="note">A qualifying trade-agreement preference may change the base rate. No preference assumed in this example.</p>';
   if(!rule)html+='<p class="note">Not an all-in rate. Country-specific duties, exclusions and other measures have not been calculated.</p>';
@@ -73,7 +74,7 @@ function renderDetail(){
   $("example").innerHTML='<h3>Shipment cost example</h3><label class="amountlabel" for="amount">Customs value</label><div class="amount"><span>$</span><input id="amount" type="number" min="0" max="100000000" step="any" value="'+state.amount+'" aria-label="Customs value in dollars"><span>USD</span></div><div id="calculation"></div>';
   $("amount").addEventListener("input",e=>{let val=Number(e.target.value);state.amount=Math.max(0,Math.min(100000000,Number.isFinite(val)?val:0));updateCalc();renderExplanation();});
   updateCalc();
-  $("routeSources").innerHTML='<h3>Sources for this lane</h3><a href="'+i.source+'" target="_blank" rel="noopener">HTS base-rate evidence ↗</a><a href="https://hts.usitc.gov/search?query='+i.code+'" target="_blank" rel="noopener">Current HTS classification ↗</a>'+(rule?'<a href="'+rule.source+'" target="_blank" rel="noopener">Identified duty provision ↗</a><a href="'+rule.current+'" target="_blank" rel="noopener">Related tariff reference ↗</a>':'')+'<a href="'+D.sources.remedies+'" target="_blank" rel="noopener">CBP trade remedies ↗</a><p>Reference edition: '+D.htsEdition+' · Static review: '+D.updated+'. Check current rules before filing.</p>';
+  $("routeSources").innerHTML='<h3>Sources for this lane</h3><a href="'+i.source+'" target="_blank" rel="noopener">HTS base-rate evidence ↗</a><a href="https://hts.usitc.gov/search?query='+i.code+'" target="_blank" rel="noopener">Current HTS classification ↗</a>'+(rule?'<a href="'+rule.source+'" target="_blank" rel="noopener">Identified duty provision ↗</a><a href="'+rule.current+'" target="_blank" rel="noopener">Related tariff reference ↗</a>':'')+'<a href="'+i.sectorSource+'" target="_blank" rel="noopener">Industry sourcing context ↗</a><a href="'+D.sources.remedies+'"  target="_blank" rel="noopener">CBP trade remedies ↗</a><p>Reference edition: '+D.htsEdition+' · Static review: '+D.updated+'. Check current rules before filing.</p>';
  } else {
   let balance=p.exports-p.imports;
   html+='<div class="productline"><h2>All merchandise</h2><p>October 2026 · Not industry-specific</p></div><div class="ratehero"><div><div class="value">'+bn(p[state.dir])+'</div><div class="sub">'+(state.dir==="imports"?"US imports from "+p.name:"US exports to "+p.name)+'</div></div></div><div class="ratebreak">'+row("US imports",bn(p.imports))+row("US exports",bn(p.exports))+row("US trade balance",(balance<0?"−":"+")+bn(Math.abs(balance)),"total")+row("Jan–Oct total trade · #"+p.rank,bn(p.ytd))+'</div>';
@@ -124,14 +125,14 @@ const lonlat=v=>[Math.atan2(v[1],v[0])*deg,Math.asin(clamp(v[2],-1,1))*deg];
 function slerp(a,b,t){const ang=Math.acos(clamp(dot(a,b),-1,1));if(ang<1e-6)return a;const k=Math.sin(ang);if(Math.abs(k)<1e-6)return norm(mix(a,b,t));return a.map((x,j)=>(x*Math.sin((1-t)*ang)+b[j]*Math.sin(t*ang))/k)}
 const geometry=G.map(f=>({id:f.id,name:f.name,polys:(f.t==="P"?[f.g]:f.g).map(poly=>poly.map(ring=>({coords:ring,vecs:ring.map(vec)})))}));
 const routes=Object.fromEntries(D.partners.map(p=>{let a=vec(p.ll),b=vec(D.us.ll);return[p.id,Array.from({length:81},(_,j)=>slerp(a,b,j/80))]}));
-function focusLane(){let p=P[state.country];let ll=lonlat(slerp(vec(p.ll),vec(D.us.ll),.5));state.lon=ll[0];state.lat=state.projection==="flat"?0:clamp(ll[1]-4,-60,65);state.zoom=1; }
+function focusLane(){state.zoom=1;if(state.projection==="flat"){state.lon=D.us.ll[0];state.lat=16;return;}let p=P[state.country],ll=lonlat(slerp(vec(p.ll),vec(D.us.ll),.5));state.lon=ll[0];state.lat=clamp(ll[1]-4,-60,65);}
 function scheduleDraw(){if(frame!==null)return;frame=requestAnimationFrame(()=>{frame=null;draw();});}
 function resize(){const b=canvas.getBoundingClientRect();W=b.width;H=b.height;ratio=Math.min(2,window.devicePixelRatio||1);canvas.width=Math.round(W*ratio);canvas.height=Math.round(H*ratio);scheduleDraw();}
 new ResizeObserver(resize).observe(canvas);
 function projParams(){
  const globe=state.projection==="globe";const R=Math.min(W*.46,(H-85)*.5)*state.zoom;
  const lon=state.lon*rad,lat=state.lat*rad;
- return {globe,R,CX:W/2,CY:H/2+5,front:vec([state.lon,state.lat]),east:[-Math.sin(lon),Math.cos(lon),0],north:[-Math.sin(lat)*Math.cos(lon),-Math.sin(lat)*Math.sin(lon),Math.cos(lat)],scale:Math.min(W/366,(H-56)/190)*state.zoom};
+ return {globe,R,CX:W/2,CY:H/2+5,front:vec([state.lon,state.lat]),east:[-Math.sin(lon),Math.cos(lon),0],north:[-Math.sin(lat)*Math.cos(lon),-Math.sin(lat)*Math.sin(lon),Math.cos(lat)],scale:Math.min(W/380,(H-56)/196)*state.zoom};
 }
 function projected(v,m,alt=1){
  if(m.globe){let z=dot(v,m.front);return [m.CX+m.R*dot(v,m.east)*alt,m.CY-m.R*dot(v,m.north)*alt,z];}
@@ -170,16 +171,16 @@ function draw(){
  if(m.globe){ctx.beginPath();ctx.arc(m.CX,m.CY,m.R,0,TAU);ctx.strokeStyle="#55747e";ctx.lineWidth=.8;ctx.stroke();}
  const routeOrder=[...partners.filter(p=>p.id!==state.country),selected];
  for(const p of routeOrder){let isSel=p.id===state.country,rule=provision(p.id),pts=routes[p.id],pieces=[],last=null,width=tar?(isSel?2.6:rule?1.8:1):(isSel?3:1+Math.sqrt(p[state.dir]/67)*3);
- ctx.beginPath();for(let k=0;k<pts.length;k++){let v=pts[k],q=projected(v,m,m.globe?1+.10*Math.sin(Math.PI*k/(pts.length-1)):1);if(!m.globe){const amp=Math.sin(Math.PI*k/(pts.length-1));q[1]-=amp*Math.min(52,Math.abs(wrap(p.ll[0]-D.us.ll[0]))*.22)*state.zoom;}if(q[2]<0){last=null;continue;}if(!last||(!m.globe&&Math.abs(q[0]-last[0])>180*m.scale))ctx.moveTo(q[0],q[1]);else{ctx.lineTo(q[0],q[1]);pieces.push([last,q]);}last=q;}
+ ctx.beginPath();const start=projected(vec(p.ll),m),end=projected(vec(D.us.ll),m),dx=end[0]-start[0],dy=end[1]-start[1],bend=Math.min(105,Math.hypot(dx,dy)*.24)+(partners.indexOf(p)%4)*5;for(let k=0;k<pts.length;k++){let v=pts[k],t=k/(pts.length-1),q=m.globe?projected(v,m,1+.10*Math.sin(Math.PI*t)):[start[0]+dx*t,start[1]+dy*t-Math.sin(Math.PI*t)*bend,1];if(q[2]<0){last=null;continue;}if(!last||(!m.globe&&Math.abs(q[0]-last[0])>180*m.scale))ctx.moveTo(q[0],q[1]);else{ctx.lineTo(q[0],q[1]);pieces.push([last,q]);}last=q;}
  ctx.strokeStyle=isSel?"#f0bf77":tar&&rule?"#83cbba":"#77a7b7";ctx.globalAlpha=isSel?1:.58;ctx.lineWidth=width;ctx.setLineDash(tar&&!rule?[5,5]:[]);ctx.lineCap="round";
  if(isSel){ctx.shadowColor="#edb76888";ctx.shadowBlur=6;}ctx.stroke();ctx.shadowBlur=0;ctx.setLineDash([]);ctx.globalAlpha=1;hit.push({id:p.id,pieces});
- if(pieces.length>4){const j=Math.floor(pieces.length*.58),[a,b]=pieces[j],angle=Math.atan2(b[1]-a[1],b[0]-a[0])+(state.dir==="exports"?Math.PI:0);let x=(a[0]+b[0])/2,y=(a[1]+b[1])/2;ctx.save();ctx.translate(x,y);ctx.rotate(angle);ctx.beginPath();ctx.moveTo(5,0);ctx.lineTo(-3,-3.5);ctx.lineTo(-1,0);ctx.lineTo(-3,3.5);ctx.closePath();ctx.fillStyle=isSel?"#f0bf77":"#83aeba";ctx.fill();ctx.restore();}
+ if(!tar&&pieces.length>4){const j=Math.floor(pieces.length*.58),[a,b]=pieces[j],angle=Math.atan2(b[1]-a[1],b[0]-a[0])+(state.dir==="exports"?Math.PI:0);let x=(a[0]+b[0])/2,y=(a[1]+b[1])/2;ctx.save();ctx.translate(x,y);ctx.rotate(angle);ctx.beginPath();ctx.moveTo(5,0);ctx.lineTo(-3,-3.5);ctx.lineTo(-1,0);ctx.lineTo(-3,3.5);ctx.closePath();ctx.fillStyle=isSel?"#f0bf77":"#83aeba";ctx.fill();ctx.restore();}
  }
  let labels=[];let points=[{...D.us,central:true},selected,...partners.filter(p=>p.id!==state.country)];
  for(const p of points){let q=projected(vec(p.ll),m);if(q[2]<.015)continue;let sel=p.id===state.country,central=p.central;let c=sel?"#f0bf77":central?"#70d6c4":"#abc3cb";
  if(q[0]<8||q[1]<15||q[0]>W-8||q[1]>H-12)continue;ctx.beginPath();ctx.arc(q[0],q[1],sel||central?8:5,0,TAU);ctx.fillStyle=sel?"#ebba7528":central?"#70d6c428":"#91afba20";ctx.fill();ctx.beginPath();ctx.arc(q[0],q[1],sel||central?3.7:2.7,0,TAU);ctx.fillStyle=c;ctx.fill();
- hit.push({id:central?state.country:p.id,point:q});
- let name=central?"United States":(sel?p.name:p.short),value=central?"":(tar?formatPartner(p):sel?bn(p[state.dir]):"");
+ if(!central)hit.push({id:p.id,point:q});
+ let name=central?"United States":(sel||W>=650?p.name:p.short),value=central?"":(sel?(tar?formatPartner(p):bn(p[state.dir])):"");
  let txt=name+(value?"  "+value:"");ctx.font=(sel||central?"600 ":"500 ")+(W<475?11:12)+"px system-ui";let tw=ctx.measureText(txt).width,tx=q[0]+10,ty=q[1]-7;if(tx+tw>W-8)tx=q[0]-tw-10;if(ty<18)ty=q[1]+17;
  let box={x:tx-3,y:ty-12,w:tw+6,h:17};let overlap=labels.some(l=>box.x<l.x+l.w&&box.x+box.w>l.x&&box.y<l.y+l.h&&box.y+box.h>l.y);
  if(overlap&&!sel&&!central)continue;if(overlap){ty=q[1]+19;box.y=ty-12;}
@@ -200,8 +201,8 @@ all("[data-dir]").forEach(b=>b.onclick=()=>{if(state.view==="tariff")return;stat
 all("[data-lang]").forEach(b=>b.onclick=()=>{state.lang=b.dataset.lang;renderExplanation();});
 $("search").addEventListener("input",e=>{state.search=e.target.value;renderControls();});
 $("globeBtn").onclick=()=>{state.projection="globe";focusLane();renderControls();renderMapText();scheduleDraw();};
-$("flatBtn").onclick=()=>{state.projection="flat";let ll=lonlat(slerp(vec(P[state.country].ll),vec(D.us.ll),.5));state.lon=ll[0];state.lat=0;state.zoom=1;renderControls();renderMapText();scheduleDraw();};
-$("zoomIn").onclick=()=>zoom(1.2);$("zoomOut").onclick=()=>zoom(1/1.2);$("resetMap").onclick=()=>{focusLane();if(state.projection==="flat")state.lat=0;scheduleDraw();};
+$("flatBtn").onclick=()=>{state.projection="flat";focusLane();renderControls();renderMapText();scheduleDraw();};
+$("zoomIn").onclick=()=>zoom(1.2);$("zoomOut").onclick=()=>zoom(1/1.2);$("resetMap").onclick=()=>{focusLane();scheduleDraw();};
 const method=$("methodology");$("sourceBtn").onclick=$("footerSource").onclick=()=>method.showModal();$("closeMethod").onclick=()=>method.close();method.addEventListener("click",e=>{if(e.target===method)method.close();});
 focusLane();render();resize();
 })();
