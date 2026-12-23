@@ -10,7 +10,7 @@ No API keys, external JS, fonts, tile services, or package installation are requ
 - geography.js: bundled, rounded country polygons from world.geo.json / Natural Earth (public domain geography)
 
 ## Data boundaries
-October 2026 Census data are aggregate goods flows, not sector-level or actual shipping routes. Selected product examples use ordinary HTS base rates and curated additional provisions; an unverified provision is never treated as zero. The displayed rate is a scoped illustration, not a full import duty calculation. Sources and assumptions are visible in the interface.
+Scope: a fixed United States hub, five curated industry lenses (automotive, semiconductors, apparel, steel & metals and consumer electronics) with industry-specific partners and comparison markets. Tariff mode displays 28 curated product examples across 12 partner economies; the map is an undirected U.S. import-duty relationship graph, not an export flow. Trade flows mode separately displays the five largest US goods trading partners by January–October 2026 total goods trade. October 2026 Census data are aggregate goods flows, not sector-level or actual shipping routes. Selected product examples use ordinary HTS base rates and curated additional provisions; an unverified provision is never treated as zero. The displayed rate is a scoped illustration, not a full import duty calculation. Sources and assumptions are visible in the interface.
 
 ## Suggested next iterations
 1. Ingest Census commodity-by-country values (monthly imports/exports, calculated duty and customs value) with period and revision metadata. Compute historical observed effective duty separately from statutory tariff rates.
