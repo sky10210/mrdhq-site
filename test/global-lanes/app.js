@@ -24,13 +24,13 @@ const formatPartner=p=>state.view==="trade"?bn(p[state.dir]):pct(provision(p.id)
 const routeArrow='<svg viewBox="0 0 54 22" fill="none" aria-hidden="true"><circle cx="4" cy="11" r="3" stroke-width="1.3"/><path d="M7 11h43m-7-5 7 5-7 5" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 function setPressed(el,active){el.classList.toggle("active",active);el.setAttribute("aria-pressed",String(active));}
 function setView(view){state.view=view; if(view==="tariff")state.dir="imports"; if(!eligible().some(p=>p.id===state.country))state.country=eligible()[0].id;state.search="";state.amount=product().amount;if(state.projection==="globe"&&W&&H)fitSelected();else focusLane();render();}
-function chooseIndustry(id){state.industry=id;state.country=product().partners.includes(state.country)?state.country:product().partners[0];state.amount=product().amount;state.search="";if(state.projection==="globe"&&W&&H)fitSelected();else focusLane();render();}
+function chooseIndustry(id){state.industry=id;state.country=product().partners.includes(state.country)?state.country:product().partners[0];state.amount=product().amount;$("share").value=50;state.search="";if(state.projection==="globe"&&W&&H)fitSelected();else focusLane();render();}
 function chooseCountry(id,focus=true){if(!eligible().some(p=>p.id===id))return;state.country=id;if(!(P[id].name+" "+P[id].short).toLowerCase().includes(state.search.toLowerCase().trim()))state.search="";if(focus&&W&&H&&!laneVisible(id))fitSelected();render();}
 function renderControls(){
  all("[data-view]").forEach(b=>setPressed(b,b.dataset.view===state.view));
  all("[data-dir]").forEach(b=>{setPressed(b,b.dataset.dir===state.dir);b.disabled=state.view==="tariff"&&b.dataset.dir==="exports";b.title=b.disabled?"US import tariffs only; use Trade flows for exports":""});
  $("industrySection").hidden=state.view==="trade";$("directionSection").hidden=state.view==="tariff";$("hubSub").textContent=state.view==="tariff"?"U.S. import duty perspective":"Two-way merchandise trade";
- $("industries").innerHTML=D.industries.map(i=>'<button class="industry '+(i.id===state.industry?"active":"")+'" aria-pressed="'+(i.id===state.industry)+'" data-industry="'+i.id+'">'+icon(i.icon)+'<span>'+i.name+'</span><span class="num">'+i.partners.length+'</span></button>').join("");
+ $("industries").innerHTML=D.industries.map(i=>'<button class="industry '+(i.id===state.industry?"active":"")+'" aria-pressed="'+(i.id===state.industry)+'" data-industry="'+i.id+'">'+icon(i.icon)+'<span>'+names[i.id]+'</span><span class="num">'+i.partners.length+'</span></button>').join("");
  $("industries").querySelectorAll("button").forEach(b=>b.onclick=()=>chooseIndustry(b.dataset.industry));
  $("search").value=state.search;
  const list=eligible().filter(p=>(p.name+" "+p.short).toLowerCase().includes(state.search.toLowerCase().trim()));
@@ -60,7 +60,7 @@ function renderDetail(){
  const p=P[state.country], i=product(), rule=provision(),tariff=state.view==="tariff";
  $("detailStatus").textContent=tariff?(rule?"IDENTIFIED PROVISION":"BASE RATE ONLY"):"MONTHLY TRADE";
  $("detailStatus").classList.toggle("base",!tariff||!rule);
- let html=endpoints(p);
+ let html=tariff?"":endpoints(p);
  if(tariff){
   const rate=rule?.rate??i.base;
   html+='<div class="productline"><h2>'+i.product+'</h2><p>HTS '+i.code+' · '+p.name+' origin</p></div><div class="ratehero"><div><div class="value">'+pct(rate)+'</div><div class="sub">'+(rule?(rule.kind==="exempt"?"Base + documented exemption":"Base + identified provisions"):"Ordinary general duty only")+'</div></div><div class="chip">'+(rule?rule.program:"HTS · Column 1 General")+'</div></div><div class="ratebreak">'+row("General base duty",pct(i.base))+(rule?.layers?rule.layers.map(l=>row(l.label,pct(l.rate))).join(""):row(rule?(rule.kind==="exempt"?"Section 301 · product exemption":rule.kind==="additional232"?"Additional Section 232":"Additional Section 301"):"Other duty measures",rule?pct(rule.additional):"Not calculated"))+row("Rate represented",pct(rate),"total")+'</div>';
@@ -69,10 +69,10 @@ function renderDetail(){
   else if(i.prefer?.includes(p.id))html+='<p class="note">A qualifying trade-agreement preference may change the base rate. No preference assumed in this example.</p>';
   if(!rule)html+='<p class="note">Not an all-in rate. Country-specific duties, exclusions and other measures have not been calculated.</p>';
   else html+='<p class="note">Only the listed provisions are included. Other duties and fees may apply.'+'</p>';
-  $("routeDetail").innerHTML=html;
+  $("rules").innerHTML=html;
   $("example").hidden=false;
   $("example").innerHTML='<h3>Shipment cost example</h3><label class="amountlabel" for="amount">Customs value</label><div class="amount"><span>$</span><input id="amount" type="number" min="0" max="100000000" step="any" value="'+state.amount+'" aria-label="Customs value in dollars"><span>USD</span></div><div id="calculation"></div>';
-  $("amount").addEventListener("input",e=>{let val=Number(e.target.value);state.amount=Math.max(0,Math.min(100000000,Number.isFinite(val)?val:0));updateCalc();renderExplanation();});
+  $("amount").addEventListener("input",e=>{let val=Number(e.target.value);state.amount=Math.max(0,Math.min(100000000,Number.isFinite(val)?Math.round(val*100)/100:0));if(val!==state.amount)e.target.value=state.amount;updateCalc();renderExplanation();renderTable();simulate();});
   updateCalc();
   $("routeSources").innerHTML='<h3>Sources for this lane</h3><a href="'+i.source+'" target="_blank" rel="noopener">HTS base-rate evidence ↗</a><a href="https://hts.usitc.gov/search?query='+i.code+'" target="_blank" rel="noopener">Current HTS classification ↗</a>'+(rule?'<a href="'+rule.source+'" target="_blank" rel="noopener">Identified duty provision ↗</a><a href="'+rule.current+'" target="_blank" rel="noopener">Related tariff reference ↗</a>':'')+'<a href="'+i.sectorSource+'" target="_blank" rel="noopener">Industry sourcing context ↗</a><a href="'+D.sources.remedies+'"  target="_blank" rel="noopener">CBP trade remedies ↗</a><p>Reference edition: '+D.htsEdition+' · Static review: '+D.updated+'. Check current rules before filing.</p>';
  } else {
@@ -87,8 +87,9 @@ function renderDetail(){
  renderExplanation();
 }
 function updateCalc(){
- const rate=provision()?.rate??product().base, amount=state.amount,duty=amount*rate/100,subtotal=amount+duty,div=100*amount/(subtotal||1);
- $("calculation").innerHTML='<div class="costbar" role="img" aria-label="Customs value plus illustrated duty"><div style="width:'+div+'%"></div><div class="duty" style="width:'+(100-div)+'%"></div></div><div class="costlegend"><span>Goods value</span><span>Illustrated duty · '+pct(rate)+'</span></div><div class="calcrows">'+row("Illustrated duty",fmt.format(duty))+row("Value + illustrated duty",fmt.format(subtotal))+'</div>';
+ const rate=provision()?.rate??product().base, amount=state.amount,duty=Math.round(amount*rate)/100,subtotal=amount+duty,div=100*amount/(subtotal||1);
+ $("calculation").innerHTML='<p class="formula">'+pct(rate)+' as a decimal<br>'+rate+' ÷ 100 = '+(rate/100)+'<br>'+fmt.format(amount)+' × '+(rate/100)+' = <b>'+fmt.format(duty)+'</b></p>'+row("Tariff paid",fmt.format(duty))+row("Total with tariff",fmt.format(subtotal),"total")+'<p class="caution">'+(provision()?"This example covers one product. Other rules and fees can change the tax.":"Starting rate only. Other taxes may apply, even when this shows 0%.")+'</p><button id="tryIt">Decide what to charge →</button>';
+ $("tryIt").onclick=()=>{$("decision").scrollIntoView({block:"center"});$("share").focus({preventScroll:true})};
 }
 function renderExplanation(){
  const p=P[state.country],i=product(),r=provision(),technical=state.lang==="technical";
@@ -108,12 +109,12 @@ function renderTable(){
  const tar=state.view==="tariff";
  $("compareTitle").textContent=tar?product().name+" examples":"Five leading trading partners";
  $("tablePeriod").textContent=tar?"Same product code":"October 2026";
- $("thead").innerHTML=tar?"<tr><th>Origin</th><th>Base</th><th>Identified measure</th><th>Shown rate</th></tr>":"<tr><th>Partner</th><th>US imports</th><th>US exports</th><th>Jan–Oct total</th></tr>";
+ $("thead").innerHTML=tar?"<tr><th>Origin</th><th>Rate</th><th>Tariff</th><th>Total cost</th></tr>":"<tr><th>Partner</th><th>US imports</th><th>US exports</th><th>Jan–Oct total</th></tr>";
  $("tbody").innerHTML=eligible().map(p=>{const r=provision(p.id);
- return '<tr class="'+(state.country===p.id?"selected":"")+'"><td><button data-row="'+p.id+'">'+p.name+'</button></td>'+(tar?'<td>'+pct(product().base)+'</td><td>'+(r?(r.tableLabel??(r.kind==="exempt"?"§301 exempt":(r.kind==="additional232"?"§232 +":"§301 +")+pct(r.additional))):'<span class="smalltag">Not calculated</span>')+'</td><td>'+pct(r?.rate??product().base)+(r?"":" base")+'</td>':'<td>'+bn(p.imports)+'</td><td>'+bn(p.exports)+'</td><td>'+bn(p.ytd)+'</td>')+'</tr>';}).join("");
+ return '<tr class="'+(state.country===p.id?"selected":"")+'"><td><button data-row="'+p.id+'">'+p.name+'</button></td>'+(tar?'<td>'+formatPartner(p)+'</td><td>'+fmt.format(Math.round(state.amount*(r?.rate??product().base))/100)+'</td><td>'+fmt.format(state.amount+Math.round(state.amount*(r?.rate??product().base))/100)+'</td>':'<td>'+bn(p.imports)+'</td><td>'+bn(p.exports)+'</td><td>'+bn(p.ytd)+'</td>')+'</tr>';}).join("");
  all("[data-row]").forEach(b=>b.onclick=()=>chooseCountry(b.dataset.row));
 }
-function render(){renderControls();renderMapText();renderDetail();renderTable();scheduleDraw();}
+function render(){renderControls();renderMapText();renderDetail();renderTable();lesson();scheduleDraw();}
 
 // Local geographic renderer: orthographic globe and wrap-aware flat map, no third-party runtime or API.
 const canvas=$("map"),ctx=canvas.getContext("2d"),rad=Math.PI/180,deg=180/Math.PI,TAU=2*Math.PI;
@@ -200,7 +201,7 @@ function draw(){
  ctx.beginPath();const start=projected(vec(p.ll),m),end=projected(vec(D.us.ll),m),dx=end[0]-start[0],dy=end[1]-start[1],bend=Math.min(105,Math.hypot(dx,dy)*.24)+(partners.indexOf(p)%4)*5;for(let k=0;k<pts.length;k++){let v=pts[k],t=k/(pts.length-1),q=m.globe?projected(v,m,1+.10*Math.sin(Math.PI*t)):[start[0]+dx*t,start[1]+dy*t-Math.sin(Math.PI*t)*bend,1];if(q[2]<0){last=null;continue;}if(!last||(!m.globe&&Math.abs(q[0]-last[0])>180*m.scale))ctx.moveTo(q[0],q[1]);else{ctx.lineTo(q[0],q[1]);pieces.push([last,q]);}last=q;}
  ctx.strokeStyle=isSel?"#f2c382":hot?"#aeeadf":tar&&rule?"#83cbba":"#77a7b7";ctx.globalAlpha=isSel||hot?1:.68;ctx.lineWidth=width;ctx.setLineDash(tar&&!rule?[5,5]:[]);ctx.lineCap="round";
  if(isSel){ctx.shadowColor="#edb76888";ctx.shadowBlur=8;}ctx.stroke();ctx.shadowBlur=0;ctx.setLineDash([]);ctx.globalAlpha=1;hit.push({id:p.id,pieces});
- if(!tar&&pieces.length>4){const j=Math.floor(pieces.length*.58),[a,b]=pieces[j],angle=Math.atan2(b[1]-a[1],b[0]-a[0])+(state.dir==="exports"?Math.PI:0);let x=(a[0]+b[0])/2,y=(a[1]+b[1])/2;ctx.save();ctx.translate(x,y);ctx.rotate(angle);ctx.beginPath();ctx.moveTo(5,0);ctx.lineTo(-3,-3.5);ctx.lineTo(-1,0);ctx.lineTo(-3,3.5);ctx.closePath();ctx.fillStyle=isSel?"#f0bf77":"#83aeba";ctx.fill();ctx.restore();}
+ if((!tar||isSel)&&pieces.length>4){const j=Math.floor(pieces.length*.58),[a,b]=pieces[j],angle=Math.atan2(b[1]-a[1],b[0]-a[0])+(state.dir==="exports"?Math.PI:0);let x=(a[0]+b[0])/2,y=(a[1]+b[1])/2;ctx.save();ctx.translate(x,y);ctx.rotate(angle);if(isSel){ctx.scale(1.9,1.9);ctx.strokeStyle="#142332";ctx.lineWidth=1.8}ctx.beginPath();ctx.moveTo(5,0);ctx.lineTo(-3,-3.5);ctx.lineTo(-1,0);ctx.lineTo(-3,3.5);ctx.closePath();if(isSel)ctx.stroke();ctx.fillStyle=isSel?"#f0bf77":"#83aeba";ctx.fill();ctx.restore();}
  }
  // Draw pin markers first, then collision-aware country labels with generous click targets.
  let labels=[],markers=[];const points=[{...D.us,central:true},selected,...partners.filter(p=>p.id!==state.country)];
@@ -269,6 +270,7 @@ function unproject(x,y,m){
 }
 function setZoom(target,x=W/2,y=H/2){
  const next=clamp(target,MIN_ZOOM,MAX_ZOOM);if(Math.abs(next-state.zoom)<1e-6){syncZoom();return;}
+ if(x===W/2&&y===H/2&&next>state.zoom&&laneVisible(state.country)){const m=projParams(),a=projected(vec(D.us.ll),m),b=projected(vec(P[state.country].ll),m);x=(a[0]+b[0])/2;y=(a[1]+b[1])/2;}
  const before=projParams(),point=unproject(x,y,before);state.zoom=next;
  if(point){const after=projParams();
   if(!after.globe){state.lon=wrap(point[0]-(x-after.CX)/after.scale);state.lat=clamp(point[1]+(y-after.CY)/after.scale,-80,80);}
@@ -338,14 +340,105 @@ all("[data-view]").forEach(b=>b.onclick=()=>setView(b.dataset.view));
 all("[data-dir]").forEach(b=>b.onclick=()=>{if(state.view==="tariff")return;state.dir=b.dataset.dir;render();});
 all("[data-lang]").forEach(b=>b.onclick=()=>{state.lang=b.dataset.lang;renderExplanation();});
 $("search").addEventListener("input",e=>{state.search=e.target.value;renderControls();});
-$("globeBtn").onclick=()=>{if(state.projection==="globe")return;state.projection="globe";fitSelected();state.zoom=1;renderControls();renderMapText();scheduleDraw();};
-$("flatBtn").onclick=()=>{if(state.projection==="flat")return;state.projection="flat";focusLane();renderControls();renderMapText();scheduleDraw();};
+$("globeBtn").onclick=()=>{if(state.projection==="globe")return;state.projection="globe";fitSelected();state.zoom=1;renderControls();$("mapHelp").textContent=state.projection==="globe"?"Drag to spin · Pinch to zoom":"Drag to pan · Pinch to zoom";scheduleDraw();};
+$("flatBtn").onclick=()=>{if(state.projection==="flat")return;state.projection="flat";focusLane();renderControls();$("mapHelp").textContent=state.projection==="globe"?"Drag to spin · Pinch to zoom":"Drag to pan · Pinch to zoom";scheduleDraw();};
 $("zoomIn").onclick=()=>zoom(1.35);$("zoomOut").onclick=()=>zoom(1/1.35);
 $("zoomRange").addEventListener("input",e=>setZoom(Math.pow(2,Number(e.target.value))));
-$("resetMap").onclick=()=>{if(state.projection==="globe"){state.projection="flat";renderControls();renderMapText();}focusLane();scheduleDraw();};
+$("resetMap").onclick=()=>{if(state.projection==="globe"){state.projection="flat";renderControls();$("mapHelp").textContent="Drag to pan · Pinch to zoom";}focusLane();scheduleDraw();};
 $("fitLaneBtn").onclick=()=>fitSelected();
 $("expandMap").onclick=()=>toggleExpanded();
 $("detailLink").onclick=()=>{if(expanded)toggleExpanded(false);$("detailPanel").scrollIntoView({behavior:"smooth",block:"start"});$("detailPanel").focus({preventScroll:true});};
 const method=$("methodology");$("sourceBtn").onclick=$("footerSource").onclick=()=>method.showModal();$("closeMethod").onclick=()=>method.close();method.addEventListener("click",e=>{if(e.target===method)method.close();});
+const rules=document.createElement("details");
+rules.id="extra";rules.innerHTML='<summary>How was this rate set?</summary><div id="rules"></div>';
+$("example").after(rules);
+rules.append(document.querySelector(".explanation"),$("routeSources"));
+const names={auto:"Cars",chips:"Computer chips",apparel:"T-shirts",metals:"Steel",electronics:"Laptops"};
+const items={auto:"a gas-powered car",chips:"a shipment of computer chips",apparel:"a shipment of cotton T-shirts",metals:"a roll of steel",electronics:"a laptop"};
+const side=document.querySelector(".sidehead");
+$("sourceBtn").textContent="Sources";
+document.querySelector(".brand div span").textContent="Global business · MRDHQ";
+$("industrySection").querySelector("h2").textContent="Choose a product";
+document.querySelector(".routetable").insertAdjacentHTML("beforebegin",`
+<section id="decision" class="learn">
+<p class="eyebrow">03 · YOUR DECISION</p><h2>Would you raise the price?</h2>
+<p id="story"></p>
+<label for="share">How much of the tariff will you add to the price? <b id="percent"></b></label>
+<input id="share" type="range" min="0" max="100" step="5" value="50">
+<div class="choices"><button data-share="0">Keep the price</button><button data-share="50">Split it</button><button data-share="100">Add it all</button></div>
+<div id="split"><div></div></div>
+<div id="outcome" aria-live="polite"></div>
+<p id="think"></p>
+</section>
+<section class="learn" id="check"><p class="eyebrow">QUICK CHECK</p><h2 id="question"></h2><div id="answers"></div><p role="status" id="feedback"></p></section>`);
+function simulate(){
+ const val=state.amount,rate=provision()?.rate??product().base;
+ const duty=Math.round(val*rate)/100,share=+$("share").value;
+ const increase=Math.round(duty*share)/100,profit=Math.round(val*20)/100;
+ $("story").textContent="You run the U.S. business. Before the tariff, you planned to sell the whole order for "+fmt.format(val+profit)+", leaving "+fmt.format(profit)+" in profit (money left after costs). Assume you sell everything and have no other costs.";
+ $("percent").textContent=pct(share);
+ $("split").firstElementChild.style.width=share+"%";
+ $("split").hidden=!duty;
+ all("[data-share]").forEach(b=>setPressed(b,+b.dataset.share===share));
+ const left=Math.round((profit-duty+increase)*100)/100;
+ $("outcome").innerHTML=`<div>Customers pay extra<strong>${fmt.format(increase)}</strong>New price · ${fmt.format(val+profit+increase)}</div><div>Business covers<strong>${fmt.format(duty-increase)}</strong>${left<0?"Loss":"Profit"} · ${fmt.format(Math.abs(left))}</div>`;
+ $("think").textContent=duty?"Discuss with a partner. What might customers do if a competitor keeps its old price?":val?"This example adds $0. Try a car from Germany to see how a tariff changes profit.":"Enter a shipment value above $0 to try a pricing decision.";
+}
+$("share").oninput=simulate;
+all("[data-share]").forEach(b=>b.onclick=()=>{$("share").value=b.dataset.share;simulate()});
+function question(){
+ const trade=state.view==="trade",rate=provision()?.rate??product().base;
+ const q=trade?["A U.S. company sells goods to another country. What is that called?",["An import","An export","A tariff"],1,"An export leaves the U.S. An import comes in."]:["Who pays the tariff to the U.S. government in this example?",["The foreign government","The shopper at checkout","The U.S. business bringing in the goods"],2,"The importer pays first. Its pricing decision determines how much customers pay later."];
+ const math=["What tariff would the example rate of "+pct(rate)+" add to a $200 order?",[fmt.format(rate||10),fmt.format(rate*2),fmt.format(200+rate*2)],1,"Multiply $200 by "+pct(rate)+". The tariff alone is "+fmt.format(rate*2)+"."];
+ function ask(a){
+ $("question").textContent=a[0];$("feedback").textContent="";
+ $("answers").replaceChildren();
+ a[1].forEach((s,j)=>{const b=document.createElement("button");b.textContent=s;b.onclick=()=>{
+ if(j!==a[2]){$("feedback").textContent=a===math?"Try again. $200 is twice $100. Find just the tax.":trade?"Try again. Think about which way the goods travel.":"Try again. Who brings the goods across the border?";return}
+ b.classList.add("active");$("feedback").textContent="Correct! "+a[3];
+ all("#answers button").forEach(el=>el.disabled=true);
+ if(!trade&&a===q){const next=document.createElement("button");next.textContent="Try the math →";next.onclick=()=>ask(math);$("answers").append(next);}
+ };$("answers").append(b)});
+ }
+ ask(q)
+}
+function lesson(){
+ const t=state.view==="tariff",p=P[state.country],incoming=t||state.dir==="imports";
+ side.innerHTML=t?'<p class="eyebrow">01 · EXPLORE</p><h1>What is a tariff?</h1><p>A tariff is a tax on goods brought into a country. Those goods are called imports.</p>':'<p class="eyebrow">TRADE BASICS</p><h1>Which way?</h1><p>Imports come into the U.S. Exports leave the U.S. Here, B means billion dollars.</p>';
+ $("hubSub").textContent=t?"Buying from abroad":"Buying and selling";
+ $("mapEyebrow").textContent=t?"01 · FOLLOW AN IMPORT":"ALL GOODS · OCTOBER 2026";
+ $("mapTitle").textContent=incoming?p.name+" → United States":"United States → "+p.name;
+ $("mapSub").textContent=t?"A U.S. business buys "+items[state.industry]+" from "+p.name+". Pick another line to compare.":(incoming?"Imports are goods the U.S. buys.":"Exports are goods the U.S. sells.")+" Select a line to see the dollar value.";
+ $("mapSelected").textContent=$("mapTitle").textContent;
+ $("mapFootnote").textContent="Lines show trade partners. Routes are illustrative.";
+ $("mapKey1").innerHTML="<i></i> "+(incoming?"Into the U.S.":"Out of the U.S.");
+ $("detailLink").textContent=t?"See the math ↓":"See trade totals ↓";
+ $("decision").hidden=!t;
+ $("rules").hidden=!t;
+ $("extra").querySelector("summary").textContent=t?"Tariff rules & sources":"Trade details & sources";
+ $("detailPanel").classList.toggle("student",t);
+ document.querySelector(".detail-top .eyebrow").textContent=t?"02 · DO THE MATH":"TRADE TOTALS";
+ if(!t)$("example").insertAdjacentHTML("beforeend","<p class=\"caution\">B means billion dollars. These totals include all goods traded that month.</p>");
+ if(t){
+ $("detailStatus").textContent="EXAMPLE";
+ $("routeDetail").innerHTML='<div class="learnRate"><strong>'+formatPartner(p)+'</strong><p id="hundred"></p></div>';
+ $("hundred").textContent="For every $100 of goods, the U.S. importer (the buyer) pays "+fmt.format(provision()?.rate??product().base)+" to the U.S. government in this example.";
+ $("example").querySelector("h3").textContent="Try a different order";
+ $("example").querySelector("label").textContent="Order value before the tax";
+ $("amount").setAttribute("aria-label","Order value before tax in dollars");
+ $("compareTitle").textContent=names[state.industry]+" · same order value";
+ $("tablePeriod").textContent="Example rates";
+ simulate();
+ }
+ question();
+}
+
+const narrow=matchMedia("(max-width:900px)");
+function arrangeSteps(){
+ if(narrow.matches)$("mapPanel").after($("detailPanel"));
+ else document.querySelector(".map-area").after($("detailPanel"));
+}
+narrow.addEventListener("change",arrangeSteps);
+arrangeSteps();
 focusLane();render();resize();
 })();

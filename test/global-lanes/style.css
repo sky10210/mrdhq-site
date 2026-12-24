@@ -64,3 +64,50 @@ body.map-open{overflow:hidden;overscroll-behavior:none}
 @media(max-height:480px) and (orientation:landscape){.map-panel.is-expanded .maphead{padding:5px 9px}.map-panel.is-expanded .maphead p:last-child,.map-panel.is-expanded .mapfooter{display:none}.map-panel.is-expanded .map-toolbar{padding:5px 7px}.map-panel.is-expanded .map-actions{flex:0 0 auto!important}}
 
 @media(max-width:360px){.map-toolbar .zoom-group{flex:1 1 100%;max-width:none}.map-toolbar .map-tabs{flex:1 1 100%}.map-toolbar .map-tabs button{flex:1 1 0}.map-panel .maphead h2{font-size:23px}}
+
+/* Classroom edition */
+.sidehead p:last-child,.learn p,.learnRate p,#extra p,#mapSub,.caution{font-size:15px;line-height:1.55;color:#c1d2dd}
+.learn{padding:22px;border-bottom:1px solid #314655;background:#10212e}
+.learn[hidden]{display:none}
+.learn h2,.sidehead h1{font-size:22px;line-height:1.2;margin:8px 0}
+.learn .eyebrow,.sidehead .eyebrow,#mapEyebrow,.detail-top .eyebrow{font-size:11px;color:#80dfcd;letter-spacing:1.5px}
+.learn p{margin:8px 0}
+.learn label{display:block;font-size:15px;margin:18px 0 7px}
+.learn b,.formula b,#feedback{color:#7be1cc}
+#share{width:100%;accent-color:#70d6c4;cursor:pointer;height:24px}
+.choices,#answers,#outcome{display:flex;gap:8px;flex-wrap:wrap}
+.learn button,#tryIt{border-radius:7px;border:1px solid #446474;padding:10px 12px;font-size:14px;background:#172e3e;color:#edf6fa;flex:1;min-height:44px}
+.learn button.active,#tryIt{background:#80dfcd;color:#08232a;font-weight:700}
+.learn button:hover{border-color:#80dfcd}
+#tryIt{width:100%;margin:4px 0}
+#answers button{flex-basis:145px}
+#split{margin:18px 0 8px;height:8px;border-radius:6px;background:#f2c382;overflow:hidden}
+#split div{height:100%;background:#80dfcd}
+#outcome div{flex:1;color:#bbced8;font-size:14px;overflow-wrap:anywhere}
+#outcome strong{display:block;font-size:clamp(18px,2vw,27px);color:#80dfcd;margin:5px 0}
+#outcome div+div strong{color:#f2c382}
+.learnRate strong{font-size:44px;color:#80dfcd}
+.learnRate{margin-top:18px}
+.learnRate p,.caution,.formula{margin:10px 0}
+.formula{padding:12px;background:#1d3543;border-radius:6px;font-size:16px;line-height:1.6}
+.student .raterow,.student .amountlabel,.student h3{font-size:15px}
+.student .example{margin-top:16px}
+.caution{font-size:13px;color:#edc992}
+#extra{margin-top:20px;grid-column:1/-1}
+#extra summary{color:#9be5d7;cursor:pointer;font-size:15px;padding:10px 0}
+#mapTitle{font-size:clamp(20px,2vw,30px)}
+#mapSub{margin-top:6px}
+#decision,#check{scroll-margin-top:12px}
+@media(min-width:901px){.map-panel:not(.is-expanded) .map-frame{height:clamp(360px,48vh,600px);min-height:350px}}
+@media(max-width:900px){.detail.student{display:block}.student .example{max-width:550px}}
+@media(max-width:600px){.filters .hub,.filters .search,.filters .sidebar-foot{display:none}.filters .sidehead p:last-child{margin:4px 0}.learn{padding:16px}.sidehead h1{font-size:20px}.map-panel:not(.is-expanded) .map-frame{height:300px;min-height:280px}.learn button{padding:8px}.maphead #mapSub{font-size:14px}}
+@media(max-width:600px){
+ .filters .sidehead{display:block}
+ .filters .sidehead .eyebrow{display:none}
+ .filters .sidehead h1{margin:0}
+ .filters .partner-list{flex-wrap:wrap}
+ .filters .partner,.filters .industry{min-height:36px}
+}
+#decision .choices button{font-weight:600}
+#outcome{margin-top:12px}
+#check button:disabled{opacity:.8}
